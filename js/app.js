@@ -1,0 +1,178 @@
+// @ts-check
+
+import { startConfetti } from './confetti.js';
+import {
+  CATEGORIES,
+  detectCategory,
+  renderSpotlightInto,
+  renderEventsList,
+  clearAgendaTimers
+} from './agenda.js';
+
+const API_URL = 'https://script.google.com/macros/s/AKfycbwVehrPLZ4k44hCeLV_dKEV8Q8pkSZXm-v1GAzXc_QA-hJegYPbdwudOo4sz3dJg8JLOw/exec';
+const STORAGE_KEY = 'raices_group_key';
+
+/** @type {import('./agenda.js').CalendarEvent[]} */
+let allEvents = [];
+/** @type {string | null} */
+let activeTab = null;
+/** @type {any} */
+let deferredPrompt = null;
+
+// === 1. SERVICE WORKER + INSTALACIÓN PWA ===
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+const installBtn = document.getElementById('install-btn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn?.classList.add('visible');
+});
+
+installBtn?.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    installBtn.classList.remove('visible');
+  }
+  deferredPrompt = null;
+});
+
+// === 2. NAVEGACIÓN Y TRANSICIONES ===
+/** @param {Element | null} el */
+function playEnterAnim(el) {
+  if (!el) return;
+  el.classList.remove('anim-enter');
+  void /** @type {HTMLElement} */ (el).offsetWidth;
+  el.classList.add('anim-enter');
+}
+
+/** @param {string} tab */
+function switchTab(tab) {
+  if (tab === activeTab && allEvents.length) {
+    const scroller = tab === 'inicio'
+      ? document.querySelector('.landing-scroll')
+      : document.getElementById('agenda-scroll');
+    scroller?.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+
+  activeTab = tab;
+  clearAgendaTimers();
+
+  document.querySelectorAll('.nav-tab').forEach(btn => {
+    btn.classList.toggle('active', /** @type {HTMLElement} */ (btn).dataset.tab === tab);
+  });
+
+  const viewInicio = document.getElementById('view-inicio');
+  const viewAgenda = document.getElementById('view-agenda');
+
+  if (tab === 'inicio') {
+    viewInicio?.classList.add('active');
+    viewAgenda?.classList.remove('active');
+    playEnterAnim(viewInicio);
+    renderSpotlightInto('home-spotlight', allEvents, 'todos');
+    return;
+  }
+
+  viewInicio?.classList.remove('active');
+  viewAgenda?.classList.add('active');
+
+  const categoryKey = /** @type {import('./agenda.js').EventCategory} */ (tab);
+  const agendaTitle = document.getElementById('agenda-title');
+  const agendaScroll = document.getElementById('agenda-scroll');
+
+  if (agendaTitle) agendaTitle.textContent = CATEGORIES[categoryKey].title;
+  if (agendaScroll) agendaScroll.scrollTop = 0;
+
+  playEnterAnim(agendaTitle);
+  playEnterAnim(document.querySelector('#view-agenda .container'));
+
+  const filtered = allEvents.filter(ev => ev.category === categoryKey);
+  renderSpotlightInto('agenda-spotlight', filtered, categoryKey);
+  renderEventsList('events', filtered);
+}
+
+document.querySelectorAll('.nav-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const tab = /** @type {HTMLElement} */ (btn).dataset.tab;
+    if (tab) switchTab(tab);
+  });
+});
+
+document.querySelectorAll('.nav-card').forEach(card => {
+  card.addEventListener('click', () => {
+    const tab = /** @type {HTMLElement} */ (card).dataset.go;
+    if (tab) switchTab(tab);
+  });
+});
+
+// === 3. VALIDACIÓN DE CLAVE Y ARRANQUE ===
+/**
+ * @param {string} key
+ * @param {boolean} [isAuto]
+ */
+async function tryLogin(key, isAuto = false) {
+  const btn = /** @type {HTMLButtonElement | null} */ (document.getElementById('auth-btn'));
+  const errEl = document.getElementById('auth-error');
+  const gate = document.getElementById('auth-gate');
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'COMPROBANDO...';
+  }
+  if (errEl) errEl.textContent = '';
+
+  try {
+    const res = await fetch(`${API_URL}?key=${encodeURIComponent(key)}`);
+    const data = await res.json();
+
+    if (data.error === 'unauthorized') {
+      localStorage.removeItem(STORAGE_KEY);
+      gate?.classList.remove('hidden');
+      if (errEl) {
+        errEl.textContent = isAuto
+          ? 'La clave del grupo ha cambiado. Introdúcela de nuevo.'
+          : 'Clave incorrecta. Revísala e inténtalo de nuevo.';
+      }
+      return;
+    }
+    if (data.error) throw new Error(data.error);
+
+    localStorage.setItem(STORAGE_KEY, key);
+    allEvents = (data.events || []).map((/** @type {any} */ ev) => ({
+      ...ev,
+      category: detectCategory(ev.title)
+    }));
+
+    gate?.classList.add('hidden');
+    document.getElementById('app-shell')?.classList.remove('locked');
+    document.getElementById('bottom-nav')?.classList.remove('locked');
+
+    switchTab('inicio');
+    startConfetti();
+  } catch {
+    if (errEl) errEl.textContent = 'Error de conexión. Inténtalo en unos segundos.';
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'ENTRAR';
+    }
+  }
+}
+
+document.getElementById('auth-form')?.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const input = /** @type {HTMLInputElement | null} */ (document.getElementById('auth-input'));
+  const key = input?.value.trim();
+  if (key) tryLogin(key, false);
+});
+
+const savedKey = localStorage.getItem(STORAGE_KEY);
+if (savedKey) {
+  tryLogin(savedKey, true);
+}
