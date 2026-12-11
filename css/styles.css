@@ -368,6 +368,11 @@ html, body {
 .date-day { font-family: 'Cinzel', serif; font-size: 1.35rem; font-weight: 700; color: var(--gold); line-height: 1; }
 .date-month { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text); margin-top: 4px; }
 .event-body { flex: 1; min-width: 0; }
+.event-body .event-subitem + .event-subitem {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gold-soft);
+}
 .event-header { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
 .cat-tag { font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.8px; padding: 2px 8px; border-radius: 4px; background: rgba(139, 19, 24, 0.35); border: 1px solid rgba(200, 155, 84, 0.35); color: var(--gold); font-weight: 600; }
 .event-title { font-family: 'Cinzel', serif; font-size: 1.05rem; color: #fff; font-weight: 600; }
@@ -408,6 +413,111 @@ html, body {
 }
 .nav-tab .tab-icon { font-size: 1.25rem; line-height: 1; }
 .nav-tab.active { color: var(--gold); font-weight: 600; }
+
+/* === AVISOS === */
+.notices-container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.notices-container[hidden] {
+  display: none;
+}
+
+.notice-banner {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  animation: viewFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.notice-banner[hidden] {
+  display: none;
+}
+
+.notice-banner.is-info {
+  background: linear-gradient(135deg, rgba(42, 24, 14, 0.96), rgba(24, 12, 14, 0.96));
+  border: 1px solid rgba(242, 217, 155, 0.45);
+  border-left: 5px solid var(--gold);
+  color: var(--text);
+}
+
+.notice-banner.is-urgente {
+  background: linear-gradient(135deg, rgba(168, 22, 28, 0.96), rgba(105, 11, 16, 0.96));
+  border: 1px solid rgba(242, 217, 155, 0.65);
+  border-left: 5px solid #f2d99b;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(139, 19, 24, 0.55), 0 0 0 1px rgba(242, 217, 155, 0.2);
+  animation: viewFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both, noticePulse 2.6s ease-in-out 0.4s 2;
+}
+
+.notice-icon {
+  font-size: 1.35rem;
+  line-height: 1.1;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.notice-text {
+  flex: 1;
+  font-weight: 600;
+}
+
+.notice-text::before {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.notice-banner.is-info .notice-text::before {
+  content: "AVISO DEL GRUPO";
+  color: var(--gold);
+}
+
+.notice-banner.is-urgente .notice-text::before {
+  content: "AVISO URGENTE";
+  color: #f2d99b;
+}
+
+.notice-close {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  border-radius: 6px;
+  color: inherit;
+  opacity: 0.8;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 4px 8px;
+  flex-shrink: 0;
+}
+
+.notice-close:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@keyframes noticePulse {
+  0%, 100% {
+    box-shadow: 0 10px 30px rgba(139, 19, 24, 0.55), 0 0 0 0 rgba(242, 217, 155, 0.45);
+  }
+  50% {
+    box-shadow: 0 12px 34px rgba(139, 19, 24, 0.75), 0 0 0 6px rgba(242, 217, 155, 0);
+  }
+}
 
 @media (min-width: 768px) {
   .landing-scroll {

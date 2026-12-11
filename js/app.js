@@ -164,6 +164,8 @@ async function tryLogin(key, isAuto = false) {
       category: detectCategory(ev.title)
     }));
 
+    renderNotices(data.notices);
+
     gate?.classList.add('hidden');
     document.getElementById('app-shell')?.classList.remove('locked');
     document.getElementById('bottom-nav')?.classList.remove('locked');
@@ -190,4 +192,52 @@ document.getElementById('auth-form')?.addEventListener('submit', (e) => {
 const savedKey = localStorage.getItem(STORAGE_KEY);
 if (savedKey) {
   tryLogin(savedKey, true);
+}
+
+/**
+ * @param {Array<{ text: string; type: 'urgente' | 'info' }> | undefined} notices
+ */
+function renderNotices(notices) {
+  const container = document.getElementById('notices-container');
+  if (!container) return;
+
+  container.replaceChildren();
+
+  if (!notices || !notices.length) {
+    container.hidden = true;
+    return;
+  }
+
+  for (const notice of notices) {
+    if (!notice || !notice.text) continue;
+
+    const banner = document.createElement('div');
+    banner.className = `notice-banner is-${notice.type}`;
+    banner.setAttribute('role', 'alert');
+
+    const iconEl = document.createElement('span');
+    iconEl.className = 'notice-icon';
+    iconEl.textContent = notice.type === 'urgente' ? '⚠️' : '📢';
+
+    const textEl = document.createElement('span');
+    textEl.className = 'notice-text';
+    textEl.textContent = notice.text;
+
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'notice-close';
+    closeBtn.type = 'button';
+    closeBtn.setAttribute('aria-label', 'Cerrar aviso');
+    closeBtn.textContent = '×';
+    closeBtn.addEventListener('click', () => {
+      banner.remove();
+      if (!container.children.length) {
+        container.hidden = true;
+      }
+    });
+
+    banner.append(iconEl, textEl, closeBtn);
+    container.appendChild(banner);
+  }
+
+  container.hidden = !container.children.length;
 }

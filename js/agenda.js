@@ -178,14 +178,42 @@ export function renderEventsList(containerId, events) {
     return;
   }
 
-  container.innerHTML = events.map(ev => {
-    const start = new Date(ev.start);
-    const day = start.getDate();
-    const month = start.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
-    const cleanDesc = ev.description ? formatDescription(ev.description) : '';
-    const mapsUrl = ev.location
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.location)}`
-      : '';
+  // Agrupa eventos por día local (YYYY-M-D) manteniendo el orden cronológico
+  /** @type {Map<string, CalendarEvent[]>} */
+  const groups = new Map();
+  for (const ev of events) {
+    const d = new Date(ev.start);
+    const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+    const list = groups.get(key) || [];
+    list.push(ev);
+    groups.set(key, list);
+  }
+
+  container.innerHTML = Array.from(groups.values()).map(dayEvents => {
+    dayEvents.sort((a, b) => new Date(a.start).getTime() - new Date(b.start).getTime());
+
+    const firstStart = new Date(dayEvents[0].start);
+    const day = firstStart.getDate();
+    const month = firstStart.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '');
+
+    const itemsHtml = dayEvents.map(ev => {
+      const cleanDesc = ev.description ? formatDescription(ev.description) : '';
+      const mapsUrl = ev.location
+        ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.location)}`
+        : '';
+
+      return `
+        <div class="event-subitem">
+          <div class="event-header">
+            <span class="cat-tag">${CATEGORIES[ev.category].label}</span>
+            <h3 class="event-title">${escapeHtml(ev.title)}</h3>
+          </div>
+          <div class="event-time">${formatTimeRange(ev)}</div>
+          ${cleanDesc ? `<div class="event-desc">${cleanDesc}</div>` : ''}
+          ${mapsUrl ? `<a class="maps-btn" href="${mapsUrl}" target="_blank" rel="noopener">📍 Cómo llegar (${escapeHtml(ev.location)})</a>` : ''}
+        </div>
+      `;
+    }).join('');
 
     return `
       <article class="event-card">
@@ -194,13 +222,7 @@ export function renderEventsList(containerId, events) {
           <span class="date-month">${month}</span>
         </div>
         <div class="event-body">
-          <div class="event-header">
-            <span class="cat-tag">${CATEGORIES[ev.category].label}</span>
-            <h3 class="event-title">${escapeHtml(ev.title)}</h3>
-          </div>
-          <div class="event-time">${formatTimeRange(ev)}</div>
-          ${cleanDesc ? `<div class="event-desc">${cleanDesc}</div>` : ''}
-          ${mapsUrl ? `<a class="maps-btn" href="${mapsUrl}" target="_blank" rel="noopener">📍 Cómo llegar (${escapeHtml(ev.location)})</a>` : ''}
+          ${itemsHtml}
         </div>
       </article>
     `;
