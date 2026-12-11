@@ -110,3 +110,92 @@ export function startConfetti() {
 
   loop();
 }
+
+/**
+ * Lanza una ráfaga corta de confeti desde el punto pulsado
+ * @param {number} [originX]
+ * @param {number} [originY]
+ */
+export function burstConfetti(originX = window.innerWidth / 2, originY = window.innerHeight - 40) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  let canvas = /** @type {HTMLCanvasElement | null} */ (document.getElementById('confetti-burst'));
+  if (!canvas) {
+    canvas = document.createElement('canvas');
+    canvas.id = 'confetti-burst';
+    Object.assign(canvas.style, {
+      position: 'fixed',
+      inset: '0',
+      width: '100%',
+      height: '100%',
+      pointerEvents: 'none',
+      zIndex: '999'
+    });
+    document.body.appendChild(canvas);
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  const colors = ['#c89b54', '#f2d99b', '#8b1318', '#d62828', '#e2e4e8'];
+  const pieces = Array.from({ length: 22 }, () => {
+    const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.3; // abanico hacia arriba
+    const speed = Math.random() * 5.5 + 3.5;
+    return {
+      x: originX,
+      y: originY,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: Math.random() * 4 + 3.5,
+      rot: Math.random() * Math.PI * 2,
+      spin: (Math.random() - 0.5) * 0.25,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      isCircle: Math.random() < 0.35,
+      life: 1
+    };
+  });
+
+  function frame() {
+    if (!ctx || !canvas) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    let alive = false;
+    for (const p of pieces) {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.22; // gravedad
+      p.vx *= 0.98;
+      p.rot += p.spin;
+      p.life -= 0.028;
+
+      if (p.life <= 0) continue;
+      alive = true;
+
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = p.color;
+
+      if (p.isCircle) {
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillRect(-p.size * 0.6, -p.size * 0.35, p.size * 1.2, p.size * 0.7);
+      }
+      ctx.restore();
+    }
+
+    if (alive) {
+      requestAnimationFrame(frame);
+    } else {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  }
+
+  requestAnimationFrame(frame);
+}

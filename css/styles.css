@@ -141,6 +141,30 @@ html, body {
   animation: viewFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@keyframes headerShimmer {
+  0% { background-position: -150% 0; }
+  100% { background-position: 150% 0; }
+}
+
+.page-header.anim-shimmer {
+  background-image: linear-gradient(
+    110deg,
+    var(--bg) 35%,
+    rgba(200, 155, 84, 0.22) 50%,
+    var(--bg) 65%
+  );
+  background-size: 200% 100%;
+  animation: headerShimmer 0.55s ease-out;
+}
+
+.event-card {
+  animation: viewFadeUp 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.event-card:nth-child(2) { animation-delay: 0.05s; }
+.event-card:nth-child(3) { animation-delay: 0.1s; }
+.event-card:nth-child(4) { animation-delay: 0.15s; }
+.event-card:nth-child(n+5) { animation-delay: 0.2s; }
+
 /* === INICIO (LANDING) === */
 .landing-scroll {
   flex: 1;
@@ -280,7 +304,8 @@ html, body {
 .scroll-area {
   flex: 1;
   overflow-y: auto;
-  padding: 16px 16px calc(var(--nav-height) + 24px);
+  padding: 16px 16px 24px;
+  margin-bottom: calc(var(--nav-height) + env(safe-area-inset-bottom));
 }
 .container { max-width: 900px; margin: 0 auto; }
 
@@ -385,12 +410,48 @@ html, body {
 .nav-tab.active { color: var(--gold); font-weight: 600; }
 
 @media (min-width: 768px) {
-  .nav-grid { grid-template-columns: repeat(3, 1fr); }
-  .nav-grid .nav-card:last-child { grid-column: auto; }
-  .hero-bg img { object-fit: contain; object-position: center center; }
+  .landing-scroll {
+    position: relative;
+    overflow: hidden;
+    padding-bottom: var(--nav-height);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hero {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+  }
+
+  .hero-bg img {
+    object-fit: cover;
+    object-position: center center;
+  }
+
+  .hero-content {
+    padding-bottom: 44px;
+  }
+
+  /* La barra inferior ya da acceso directo a Ensayos, Talleres y Eventos */
+  .section {
+    display: none;
+  }
+
+  .footer {
+    position: absolute;
+    bottom: var(--nav-height);
+    left: 0;
+    right: 0;
+    z-index: 5;
+    border-top: none;
+    padding: 8px 16px 10px;
+    background: transparent;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   #confetti { display: none !important; }
   .anim-enter { animation: none !important; }
+  .page-header.anim-shimmer, .event-card { animation: none !important; }
 }

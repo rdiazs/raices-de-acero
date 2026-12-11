@@ -1,6 +1,6 @@
 // @ts-check
 
-import { startConfetti } from './confetti.js';
+import { startConfetti, burstConfetti } from './confetti.js';
 import {
   CATEGORIES,
   detectCategory,
@@ -85,9 +85,16 @@ function switchTab(tab) {
   const categoryKey = /** @type {import('./agenda.js').EventCategory} */ (tab);
   const agendaTitle = document.getElementById('agenda-title');
   const agendaScroll = document.getElementById('agenda-scroll');
+  const header = document.querySelector('#view-agenda .page-header');
 
   if (agendaTitle) agendaTitle.textContent = CATEGORIES[categoryKey].title;
   if (agendaScroll) agendaScroll.scrollTop = 0;
+
+  if (header) {
+    header.classList.remove('anim-shimmer');
+    void /** @type {HTMLElement} */ (header).offsetWidth;
+    header.classList.add('anim-shimmer');
+  }
 
   playEnterAnim(agendaTitle);
   playEnterAnim(document.querySelector('#view-agenda .container'));
@@ -100,14 +107,22 @@ function switchTab(tab) {
 document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.addEventListener('click', () => {
     const tab = /** @type {HTMLElement} */ (btn).dataset.tab;
-    if (tab) switchTab(tab);
+    if (!tab) return;
+    if (tab !== activeTab) {
+      const rect = btn.getBoundingClientRect();
+      burstConfetti(rect.left + rect.width / 2, rect.top);
+    }
+    switchTab(tab);
   });
 });
 
 document.querySelectorAll('.nav-card').forEach(card => {
   card.addEventListener('click', () => {
     const tab = /** @type {HTMLElement} */ (card).dataset.go;
-    if (tab) switchTab(tab);
+    if (!tab) return;
+    const rect = card.getBoundingClientRect();
+    burstConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+    switchTab(tab);
   });
 });
 
